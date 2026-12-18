@@ -1,0 +1,170 @@
+diff --git a/Documentation/devicetree/bindings/input/touchscreen/focaltech_ts.txt b/Documentation/devicetree/bindings/input/touchscreen/focaltech_ts.txt
+index 0174e3d45553395d06b30191276d7d616554a289..7164d683baac05a014963df7e54a70fc55b6c4bb 100644
+--- a/Documentation/devicetree/bindings/input/touchscreen/focaltech_ts.txt
++++ b/Documentation/devicetree/bindings/input/touchscreen/focaltech_ts.txt
+@@ -31,6 +31,8 @@ Optional properties:
+  - focaltech,key-y-coord 	: y coordinate for the keys.
+  - focaltech,key-x-coords	: array of x coordinates for the keys.
+  - focaltech,wakeup-gestures-en	: enable wakeup gestures.
++ - focaltech,invert-x		: invert the reported X coordinate.
++ - focaltech,invert-y		: invert the reported Y coordinate.
+ 
+ Example:
+ 	i2c@f9923000{
+diff --git a/arch/arm64/boot/dts/qcom/comma_mici.dts b/arch/arm64/boot/dts/qcom/comma_mici.dts
+index a7ad68fd3f00ddbb4b6fdbc30fc272c7ce19128b..a7beec564a235e65f6b3ff1c56d7cff18563f7c2 100644
+--- a/arch/arm64/boot/dts/qcom/comma_mici.dts
++++ b/arch/arm64/boot/dts/qcom/comma_mici.dts
+@@ -44,6 +44,8 @@
+     focaltech,reset-gpio = <&tlmm 104 0>;
+     focaltech,irq-gpio = <&tlmm 125 0x2002>;
+     focaltech,display-coords = <0 0 240 536>;
++    focaltech,invert-x;
++    focaltech,invert-y;
+   };
+ };
+ 
+@@ -205,10 +207,6 @@ status = "ok";
+   };
+ };
+ 
+-&clock_audio_lnbb {
+-  status = "disabled";
+-};
+-
+ &pm8998_l8 {
+   regulator-always-on;
+ };
+@@ -245,27 +243,6 @@ status = "ok";
+   };
+ };
+ 
+-&dai_mi2s1 {
+-  qcom,msm-mi2s-rx-lines = <2>;
+-	qcom,msm-mi2s-tx-lines = <1>;
+-};
+-
+-&snd_934x {
+-  qcom,comma-skip-tavil-init;
+-  qcom,comma-minimal-audio;
+-
+-  qcom,audio-routing =
+-    "HiFi Playback", "IN_L",
+-    "HiFi Playback", "IN_R",
+-    "OUT_L", "HiFi Capture",
+-    "OUT_R", "HiFi Capture";
+-
+-  asoc-platform = <&pcm0>, <&routing>;
+-  asoc-platform-names = "msm-pcm-dsp.0", "msm-pcm-routing";
+-  asoc-cpu = <&dai_mi2s1>;
+-  asoc-cpu-names = "msm-dai-q6-mi2s.1";
+-};
+-
+ /* Board definition */
+ / {
+ 	model = "comma mici";
+diff --git a/arch/arm64/boot/dts/qcom/dsi-panel-bantian.dtsi b/arch/arm64/boot/dts/qcom/dsi-panel-bantian.dtsi
+index 32e7faf72425f57665cb12a099eb0982dac5fe30..a07992b232b842dca07d9eaba6866ccb5f84ce98 100644
+--- a/arch/arm64/boot/dts/qcom/dsi-panel-bantian.dtsi
++++ b/arch/arm64/boot/dts/qcom/dsi-panel-bantian.dtsi
+@@ -69,25 +69,31 @@
+ 				qcom,mdss-dsi-v-bottom-border = <0>;
+ 				qcom,mdss-dsi-panel-framerate = <60>;
+ 				qcom,mdss-dsi-on-command = [
+-					39 01 00 00 0A 00 02 FE 05
+-					39 01 00 00 0A 00 02 05 00
+-					39 01 00 00 0A 00 02 91 00
+-					39 01 00 00 0A 00 02 00 00
+-					39 01 00 00 0A 00 02 FE 01
+-					39 01 00 00 0A 00 02 1C 99
+-					39 01 00 00 0A 00 02 FE 00
+-					39 01 00 00 0A 00 02 3A 77
+-					39 01 00 00 0A 00 02 51 00
+-					39 01 00 00 0A 00 02 36 00
+-					39 01 00 00 0A 00 02 35 01
+-					39 01 00 00 0A 00 02 C2 03
+-					05 01 00 00 64 00 02 11 00
+-					05 01 00 00 78 00 02 29 00
+-					39 01 00 00 0A 00 03 51 D0 D0
++					15 01 00 00 00 00 02 FE 04
++					15 01 00 00 00 00 02 6A 00
++					15 01 00 00 00 00 02 FE 05
++					15 01 00 00 00 00 02 05 00
++					15 01 00 00 00 00 02 FE 07
++					15 01 00 00 00 00 02 07 4F
++					15 01 00 00 00 00 02 FE 01
++					15 01 00 00 00 00 02 2A 02
++					15 01 00 00 00 00 02 2B 73
++					15 01 00 00 00 00 02 FE 0A
++					15 01 00 00 00 00 02 29 10
++					15 01 00 00 00 00 02 FE 00
++					15 01 00 00 00 00 02 35 00
++					15 01 00 00 00 00 02 51 00
++					05 01 00 00 78 00 01 11
++					05 01 00 00 00 00 01 29
++					15 01 00 00 00 00 02 36 C0
+ 				];
++				qcom,mdss-dsi-post-panel-on-command = [
++					15 01 00 00 00 00 02 36 C0
++				];
++				qcom,mdss-dsi-post-on-command-state = "dsi_lp_mode";
+ 				qcom,mdss-dsi-off-command = [
+-					05 01 00 00 00 00 02 28 00
+-					05 01 00 00 78 00 02 10 00
++					05 01 00 00 00 00 01 28
++					05 01 00 00 78 00 01 10
+ 				];
+ 				qcom,mdss-dsi-on-command-state = "dsi_lp_mode";
+ 				qcom,mdss-dsi-off-command-state = "dsi_lp_mode";
+diff --git a/drivers/input/touchscreen/focaltech_touch/focaltech_core.c b/drivers/input/touchscreen/focaltech_touch/focaltech_core.c
+index 2de3d41ec52f1bbe9392eb2713a3d9e9c9338d3d..46d4de559fb8bdb78a4d8cc9cbd7548740971f20 100644
+--- a/drivers/input/touchscreen/focaltech_touch/focaltech_core.c
++++ b/drivers/input/touchscreen/focaltech_touch/focaltech_core.c
+@@ -723,6 +723,25 @@ static int fts_read_touchdata(struct fts_ts_data *data)
+ 				FTS_ONE_TCH_LEN * i];
+ 		event->au8_touch_event[i] =
+ 			buf[FTS_TOUCH_EVENT_POS + FTS_ONE_TCH_LEN * i] >> 6;
++
++		if ((data->pdata->invert_x &&
++		     (event->au16_x[i] < data->pdata->x_min ||
++		      event->au16_x[i] > data->pdata->x_max)) ||
++		    (data->pdata->invert_y &&
++		     (event->au16_y[i] < data->pdata->y_min ||
++		      event->au16_y[i] > data->pdata->y_max))) {
++			/* Keep releases so they can clear the active slot. */
++			if (event->au8_touch_event[i] != FTS_TOUCH_UP)
++				return -EINVAL;
++		} else {
++			if (data->pdata->invert_x)
++				event->au16_x[i] = data->pdata->x_min +
++					data->pdata->x_max - event->au16_x[i];
++			if (data->pdata->invert_y)
++				event->au16_y[i] = data->pdata->y_min +
++					data->pdata->y_max - event->au16_y[i];
++		}
++
+ 		event->au8_finger_id[i] =
+ 			(buf[FTS_TOUCH_ID_POS + FTS_ONE_TCH_LEN * i]) >> 4;
+ 		event->area[i] =
+@@ -992,6 +1011,8 @@ static int fts_parse_dt(struct device *dev, struct fts_ts_platform_data *pdata)
+ 
+ 	pdata->wakeup_gestures_en = of_property_read_bool(np,
+ 			"focaltech,wakeup-gestures-en");
++	pdata->invert_x = of_property_read_bool(np, "focaltech,invert-x");
++	pdata->invert_y = of_property_read_bool(np, "focaltech,invert-y");
+ 
+ 	FTS_FUNC_EXIT();
+ 	return 0;
+diff --git a/drivers/input/touchscreen/focaltech_touch/focaltech_core.h b/drivers/input/touchscreen/focaltech_touch/focaltech_core.h
+index 9220ac416842e78d8084fa7347d4a1d911ecb531..02bda5653a9bba8bfc8043561e3fd1f1359f262c 100644
+--- a/drivers/input/touchscreen/focaltech_touch/focaltech_core.h
++++ b/drivers/input/touchscreen/focaltech_touch/focaltech_core.h
+@@ -121,6 +121,8 @@ struct fts_ts_platform_data {
+ 	u32 y_max;
+ 	u32 x_min;
+ 	u32 y_min;
++	bool invert_x;
++	bool invert_y;
+ 	u32 max_touch_number;
+ 	bool wakeup_gestures_en;
+ };

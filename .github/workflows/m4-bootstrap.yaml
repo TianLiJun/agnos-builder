@@ -1,0 +1,85 @@
+name: M4 bootstrap (create version branches and releases)
+
+# One-time / repair entry point, run manually from master.
+# For each supported AGNOS version it creates the m4-agnos-<version>
+# branch from the official base commit (with the version's M4 patch,
+# build workflow and release script committed on top), then builds the
+# stock and patched boot images and publishes the agnos-<version>-m4
+# Release. Safe to re-run: existing branches are reused and release
+# assets are re-uploaded.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: m4-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    name: AGNOS ${{ matrix.version }} M4
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '19.9'
+            base: '2862c8f8ea69e65a8796967b62889c5060712dc7' # AGNOS 19.9 (#631), kernel 8b0e4d2
+            patch: 'patches/mici-m4-agnos19.9.patch'
+          - version: '20.8'
+            base: '65b6cbf5e23514a2fed1c1ee79687364fda1e150' # AGNOS 20.8, kernel 17cbf50
+            patch: 'patches/mici-m4-agnos20.8.patch'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Stage M4 files from master
+        run: |
+          mkdir -p /tmp/m4-stage
+          cp "${{ matrix.patch }}" /tmp/m4-stage/mici-m4.patch
+          cp .github/workflows/build-m4-boot.yaml /tmp/m4-stage/
+          cp scripts/build_m4_release.sh /tmp/m4-stage/
+          cp patches/README-M4.md /tmp/m4-stage/
+
+      - name: Create or reuse version branch
+        run: |
+          BRANCH="m4-agnos-${{ matrix.version }}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code origin "refs/heads/$BRANCH" >/dev/null 2>&1; then
+            echo "Branch $BRANCH already exists, reusing it."
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+          else
+            git checkout -B "$BRANCH" "${{ matrix.base }}"
+            mkdir -p patches scripts .github/workflows
+            cp /tmp/m4-stage/mici-m4.patch patches/mici-m4.patch
+            cp /tmp/m4-stage/README-M4.md patches/README-M4.md
+            cp /tmp/m4-stage/build-m4-boot.yaml .github/workflows/build-m4-boot.yaml
+            cp /tmp/m4-stage/build_m4_release.sh scripts/build_m4_release.sh
+            git add patches/mici-m4.patch patches/README-M4.md \
+              .github/workflows/build-m4-boot.yaml scripts/build_m4_release.sh
+            git commit -m "AGNOS ${{ matrix.version }}: M4 (mici) kernel patch and boot release workflow"
+            git push origin "$BRANCH"
+          fi
+          echo "TARGET_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-m4-${{ matrix.version }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-m4-${{ matrix.version }}-
+            ccache-m4-
+
+      - name: Build and publish M4 boot release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/build_m4_release.sh "${{ matrix.version }}"

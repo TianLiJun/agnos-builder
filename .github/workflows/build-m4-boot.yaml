@@ -1,0 +1,54 @@
+name: build M4 boot image
+
+# Runs on the per-version M4 branches (m4-agnos-19.9, m4-agnos-20.8).
+# Pushing a change to a version branch rebuilds the stock and patched
+# boot images and updates the matching agnos-<version>-m4 Release.
+on:
+  push:
+    branches: [ 'm4-agnos-*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-m4-boot-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build stock and M4 boot images
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Derive AGNOS version from branch name
+        run: |
+          case "$GITHUB_REF_NAME" in
+            m4-agnos-*)
+              echo "AGNOS_VERSION=${GITHUB_REF_NAME#m4-agnos-}" >> "$GITHUB_ENV"
+              ;;
+            *)
+              echo "Run this workflow from a m4-agnos-<version> branch, not $GITHUB_REF_NAME." >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-m4-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-m4-${{ github.ref_name }}-
+            ccache-m4-
+
+      - name: Build and publish M4 boot release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+        run: bash scripts/build_m4_release.sh "$AGNOS_VERSION"
